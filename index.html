@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MODIO — Diagnosi di Autonomia Operativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #0B1B3A;
+    --gold: #C9A227;
+    --gold-light: #FFFDF5;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #64748B;
+    --danger: #E11D48;
+    --warning: #F59E0B;
+    --success: #10B981;
+    --border: #E2E8F0;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, .serif { font-family: 'Libre Baskerville', serif; }
+
+  /* ── LAYOUT ── */
+  .app-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ── STEP TRANSITIONS ── */
+  .step {
+    display: none;
+    opacity: 0;
+    transform: translateX(24px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .step.active {
+    display: block;
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .step.leaving {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .logo {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 0.08em;
+  }
+  .logo span { color: var(--gold); }
+
+  /* ── SPLASH ── */
+  .splash-hero {
+    padding: 60px 0 40px;
+  }
+  .splash-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+  .splash-title {
+    font-size: clamp(28px, 5vw, 40px);
+    line-height: 1.2;
+    color: var(--primary);
+    margin-bottom: 16px;
+  }
+  .splash-sub {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 520px;
+    margin-bottom: 36px;
+  }
+  .pills {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 48px;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary);
+    box-shadow: var(--shadow);
+  }
+  .pill-icon { font-size: 15px; }
+
+  /* ── FORM ── */
+  .form-card {
+    background: var(--card);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 36px;
+    margin-bottom: 16px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .form-input, .form-select {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--primary); }
+  .form-select { cursor: pointer; }
+
+  /* ── CTA BUTTON ── */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--primary);
+    color: #fff;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    padding: 14px 28px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary:hover { border-color: var(--gold); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+  .btn-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gold);
+    color: var(--primary);
+    border: none;
+    border-radius: 4px;
+    padding: 14px 28px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    text-decoration: none;
+  }
+  .btn-gold:hover { opacity: 0.88; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .progress-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .progress-pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--gold));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    margin-bottom: 32px;
+  }
+  .section-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-size: 26px;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .section-desc {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* ── QUESTION ── */
+  .question-block { margin-bottom: 36px; }
+  .question-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .question-number {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .answers { display: flex; flex-direction: column; gap: 10px; }
+  .answer-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  }
+  .answer-card:hover { border-color: #CBD5E1; box-shadow: var(--shadow); }
+  .answer-card.selected {
+    border-color: var(--gold);
+    background: var(--gold-light);
+    box-shadow: 0 0 0 3px rgba(201,162,39,0.12);
+  }
+  .answer-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: border-color 0.18s, background 0.18s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .answer-card.selected .answer-radio {
+    border-color: var(--gold);
+    background: var(--gold);
+  }
+  .answer-card.selected .answer-radio::after {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .answer-dot { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .answer-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+
+  /* ── NAV BUTTONS ── */
+  .nav-btns {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 36px 0 48px;
+  }
+
+  /* ── REPORT ── */
+  .report-header {
+    background: var(--primary);
+    border-radius: 8px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    color: #fff;
+  }
+  .report-title { font-size: 13px; font-weight: 500; opacity: 0.6; margin-bottom: 6px; letter-spacing: 0.05em; }
+  .report-name { font-size: 22px; font-family: 'Libre Baskerville', serif; margin-bottom: 4px; }
+  .report-date { font-size: 12px; opacity: 0.5; margin-bottom: 20px; }
+  .risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .score-overview {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 36px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .score-label { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+  .score-gauge { margin: 0 auto 20px; display: block; }
+  .score-big { font-family: 'Libre Baskerville', serif; font-size: 52px; color: var(--primary); line-height: 1; }
+  .score-max { font-size: 20px; color: var(--muted); }
+  .score-fascia { font-size: 16px; font-weight: 600; margin-top: 8px; }
+  .score-desc { font-size: 14px; color: var(--muted); max-width: 420px; margin: 8px auto 0; }
+
+  .radar-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .card-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+    text-align: left;
+  }
+
+  .area-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 520px) { .area-cards { grid-template-columns: 1fr; } }
+  .area-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .area-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .area-name { font-size: 13px; font-weight: 600; color: var(--primary); }
+  .area-score { font-size: 18px; font-family: 'Libre Baskerville', serif; color: var(--text); }
+  .area-score span { font-size: 12px; color: var(--muted); font-family: 'Inter', sans-serif; }
+  .area-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+  .area-bar-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1) 0.3s; }
+  .area-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .area-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--danger);
+    margin-bottom: 8px;
+  }
+
+  .risks-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .risk-item { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .risk-item:last-child { border-bottom: none; }
+  .risk-rank {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--danger); color: #fff;
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .risk-content { flex: 1; }
+  .risk-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .risk-impact { font-size: 13px; color: var(--muted); }
+  .risk-score-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 100px;
+    background: #FEE2E2;
+    color: var(--danger);
+    flex-shrink: 0;
+    margin-top: 2px;
+    height: fit-content;
+  }
+
+  .cta-box {
+    background: var(--primary);
+    border-radius: 8px;
+    padding: 40px 36px;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .cta-box h2 { font-size: 22px; margin-bottom: 12px; }
+  .cta-box p { font-size: 15px; opacity: 0.75; margin-bottom: 28px; max-width: 480px; }
+  .cta-sub { font-size: 12px; opacity: 0.45; margin-top: 16px; letter-spacing: 0.06em; }
+
+  .print-row { display: flex; gap: 12px; align-items: center; margin-bottom: 48px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 40px;
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    .topbar, .nav-btns, .print-row, .cta-box, .footer { display: none !important; }
+    body { background: #fff; }
+    .report-header { background: var(--primary) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .step { display: block !important; opacity: 1 !important; transform: none !important; }
+    #step-splash, #step-1, #step-2, #step-3, #step-4 { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">MOD<span>IO</span></div>
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.06em;">DOCUMENTO RISERVATO</div>
+  </div>
+
+  <!-- STEP 0: SPLASH -->
+  <div class="step active" id="step-splash">
+    <div class="splash-hero">
+      <div class="splash-eyebrow">Diagnosi di autonomia operativa</div>
+      <h1 class="splash-title">Quanto è libera<br>la tua azienda da te?</h1>
+      <p class="splash-sub">Misura autonomia, onboarding e scalabilità della tua PMI in 7 minuti.</p>
+      <div class="pills">
+        <div class="pill"><span class="pill-icon">📋</span>16 domande</div>
+        <div class="pill"><span class="pill-icon">🎯</span>3 aree critiche</div>
+        <div class="pill"><span class="pill-icon">⚡</span>Report istantaneo</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="f-nome">Nome</label>
+          <input class="form-input" id="f-nome" type="text" placeholder="Mario Rossi" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-azienda">Azienda</label>
+          <input class="form-input" id="f-azienda" type="text" placeholder="Rossi S.r.l." autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-ruolo">Ruolo</label>
+          <input class="form-input" id="f-ruolo" type="text" placeholder="Titolare / CEO" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-fatturato">Fatturato annuo</label>
+          <select class="form-select" id="f-fatturato">
+            <option value="">Seleziona</option>
+            <option value="<1M">Inferiore a 1M€</option>
+            <option value="1-5M">1M€ – 5M€</option>
+            <option value="5-10M">5M€ – 10M€</option>
+            <option value=">10M">Superiore a 10M€</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:28px;">
+        <button class="btn-primary" id="btn-start" onclick="startDiagnosis()">Avvia la Diagnosi →</button>
+      </div>
+    </div>
+
+    <div class="footer">Documento riservato • MODIO © 2026</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step" id="step-1">
+    <div class="progress-header">
+      <div class="progress-meta">
+        <div class="progress-label">Sezione 1 di 4 — Libertà del Titolare</div>
+        <div class="progress-pct" id="pct-1">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="pf-1" style="width:0%"></div></div>
+    </div>
+    <div class="section-header">
+      <div class="section-tag">Area A</div>
+      <h2 class="section-title">Libertà del Titolare</h2>
+      <p class="section-desc">Quanto l'azienda funziona senza di te? Sei ancora l'unico che sa tutto?</p>
+    </div>
+    <div id="questions-1"></div>
+    <div class="nav-btns">
+      <button class="btn-ghost" onclick="goStep(0)">← Indietro</button>
+      <button class="btn-primary" id="next-1" onclick="goStep(2)" disabled>Sezione successiva →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step" id="step-2">
+    <div class="progress-header">
+      <div class="progress-meta">
+        <div class="progress-label">Sezione 2 di 4 — Onboarding & Know-how</div>
+        <div class="progress-pct" id="pct-2">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="pf-2" style="width:0%"></div></div>
+    </div>
+    <div class="section-header">
+      <div class="section-tag">Area B</div>
+      <h2 class="section-title">Onboarding & Know-how</h2>
+      <p class="section-desc">Quanto velocemente una nuova risorsa diventa autonoma? Il sapere critico è documentato o vive nelle teste?</p>
+    </div>
+    <div id="questions-2"></div>
+    <div class="nav-btns">
+      <button class="btn-ghost" onclick="goStep(1)">← Indietro</button>
+      <button class="btn-primary" id="next-2" onclick="goStep(3)" disabled>Sezione successiva →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step" id="step-3">
+    <div class="progress-header">
+      <div class="progress-meta">
+        <div class="progress-label">Sezione 3 di 4 — Scalabilità Operativa</div>
+        <div class="progress-pct" id="pct-3">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="pf-3" style="width:0%"></div></div>
+    </div>
+    <div class="section-header">
+      <div class="section-tag">Area C</div>
+      <h2 class="section-title">Scalabilità Operativa</h2>
+      <p class="section-desc">La struttura regge la crescita? I processi sono progettati per scalare o collassano sotto pressione?</p>
+    </div>
+    <div id="questions-3"></div>
+    <div class="nav-btns">
+      <button class="btn-ghost" onclick="goStep(2)">← Indietro</button>
+      <button class="btn-primary" id="next-3" onclick="goStep(4)" disabled>Sezione successiva →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step" id="step-4">
+    <div class="progress-header">
+      <div class="progress-meta">
+        <div class="progress-label">Sezione 4 di 4 — Processi & Misurazione</div>
+        <div class="progress-pct" id="pct-4">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="pf-4" style="width:0%"></div></div>
+    </div>
+    <div class="section-header">
+      <div class="section-tag">Area D</div>
+      <h2 class="section-title">Processi & Misurazione</h2>
+      <p class="section-desc">Hai il controllo su quello che succede ogni giorno? O sei sempre in modalità emergenza?</p>
+    </div>
+    <div id="questions-4"></div>
+    <div class="nav-btns">
+      <button class="btn-ghost" onclick="goStep(3)">← Indietro</button>
+      <button class="btn-primary" id="next-4" onclick="generateReport()" disabled>Genera il Report →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: REPORT -->
+  <div class="step" id="step-report">
+    <div id="report-content"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const QUESTIONS = {
+  A: [
+    {
+      id: 'A1',
+      text: 'Quante ore alla settimana passi a rispondere a domande che i tuoi collaboratori potrebbero risolvere da soli?',
+      impact: 'Ogni ora che passi a gestire l\'ordinario è un\'ora sottratta alla strategia. Per un titolare da 60k€/anno, un\'ora al giorno vale circa 7.500€ di costo opportunità annuo.',
+      answers: [
+        { dot: '🔴', text: 'Più di 15 ore. Sono il punto di riferimento per qualsiasi cosa, grande o piccola.', score: 1 },
+        { dot: '🟠', text: 'Tra 8 e 15 ore. Mi interrompono spesso, ma qualcosa riescono a gestire da soli.', score: 2 },
+        { dot: '🟡', text: 'Tra 3 e 8 ore. Solo le decisioni più complesse passano da me.', score: 3 },
+        { dot: '🟢', text: 'Meno di 3 ore. I miei responsabili gestiscono tutto. Io supervisiono i risultati.', score: 5 },
+      ]
+    },
+    {
+      id: 'A2',
+      text: 'Se fossi assente per un mese — per malattia, vacanza o emergenza familiare — cosa succederebbe alla tua azienda?',
+      impact: 'Un\'azienda che dipende dalla presenza fisica del titolare non è un\'azienda: è un lavoro autonomo travestito da impresa. Ogni giorno di assenza non pianificata ha un costo diretto.',
+      answers: [
+        { dot: '🔴', text: 'Si bloccherebbe. Ci sono clienti, fornitori e decisioni che non possono aspettarmi.', score: 1 },
+        { dot: '🟠', text: 'Ci sarebbero problemi seri. Qualcuno tamponarebbe, ma con danni collaterali.', score: 2 },
+        { dot: '🟡', text: 'Qualche rallentamento, ma nulla di irreversibile. Risolviamo a posteriori.', score: 3 },
+        { dot: '🟢', text: 'Continuerebbe a girare normalmente. Ho già testato e funziona.', score: 5 },
+      ]
+    },
+    {
+      id: 'A3',
+      text: 'I tuoi responsabili sanno esattamente cosa possono decidere da soli, senza chiederti conferma?',
+      impact: 'Ruoli senza perimetri decisionali chiari generano micro-dipendenza: ogni decisione rimbalza su di te, anche quando non dovrebbe. Il risultato è un collo di bottiglia permanente.',
+      answers: [
+        { dot: '🔴', text: 'No. Chiedono conferma per quasi tutto, anche per cose banali.', score: 1 },
+        { dot: '🟠', text: 'In parte. Alcuni sì, altri continuano a chiedermi anche per l\'ordinario.', score: 2 },
+        { dot: '🟡', text: 'Più o meno. I limiti ci sono ma sono impliciti, non li abbiamo mai scritti.', score: 3 },
+        { dot: '🟢', text: 'Sì. Ogni ruolo ha perimetri decisionali chiari e documentati, usati ogni giorno.', score: 5 },
+      ]
+    },
+    {
+      id: 'A4',
+      text: 'Hai mai provato a delegare qualcosa di importante, e come è andata?',
+      impact: 'La delega senza sistema non funziona. Senza procedure chiare, il collaboratore torna da te dopo 48 ore. Il problema non è la persona — è l\'assenza di un sistema che la supporti.',
+      answers: [
+        { dot: '🔴', text: 'Ho smesso di delegare. Ogni volta finisco per rifare io le cose.', score: 1 },
+        { dot: '🟠', text: 'Delego, ma devo controllare ogni passo. Non mi fido ancora del processo.', score: 2 },
+        { dot: '🟡', text: 'Funziona per le attività semplici. Per quelle complesse faccio ancora fatica.', score: 3 },
+        { dot: '🟢', text: 'Delego con fiducia. Ho procedure chiare e i miei sanno come usarle.', score: 5 },
+      ]
+    },
+  ],
+  B: [
+    {
+      id: 'B1',
+      text: 'Quanto tempo ci vuole perché un nuovo assunto lavori davvero in autonomia nel suo ruolo?',
+      impact: 'Ogni mese di onboarding lento ti costa: stipendio del nuovo + ore di affiancamento del senior. Con 2 assunzioni l\'anno a 4 mesi di ramping, perdi oltre 8 mesi di produttività da senior.',
+      answers: [
+        { dot: '🔴', text: 'Sei mesi o più. Richiede affiancamento continuo da parte dei colleghi senior.', score: 1 },
+        { dot: '🟠', text: 'Tre-cinque mesi. Impara principalmente guardando e ascoltando gli altri.', score: 2 },
+        { dot: '🟡', text: 'Due-tre mesi. Abbiamo qualche materiale ma non un percorso strutturato.', score: 3 },
+        { dot: '🟢', text: 'Quattro-sei settimane. Seguono un percorso standard con procedure e checklist.', score: 5 },
+      ]
+    },
+    {
+      id: 'B2',
+      text: 'Se il tuo collaboratore più esperto si dimettesse domani, dove vive il suo sapere?',
+      impact: 'Ogni dimissione di una figura chiave senza know-how documentato equivale a bruciare mesi di investimento in formazione e a pagare nuovamente il ciclo di onboarding da zero.',
+      answers: [
+        { dot: '🔴', text: 'Nella sua testa. Sarebbe un disastro: nessuno sa fare quello che fa lui.', score: 1 },
+        { dot: '🟠', text: 'In parte su file sparsi, in parte nelle teste. Ci vorrebbero mesi per recuperare.', score: 2 },
+        { dot: '🟡', text: 'Abbiamo documenti per le attività principali, ma non per tutto.', score: 3 },
+        { dot: '🟢', text: 'In un sistema condiviso e aggiornato. Il sostituto sarebbe operativo in poche settimane.', score: 5 },
+      ]
+    },
+    {
+      id: 'B3',
+      text: 'Come viene formato concretamente un nuovo dipendente nei primi 30 giorni?',
+      impact: 'Senza un percorso strutturato, ogni manager forma "a modo suo". Il risultato è variabilità nei risultati, frustrazione del nuovo assunto e un\'alta probabilità di abbandono nei primi 90 giorni.',
+      answers: [
+        { dot: '🔴', text: 'Affiancamento informale finché "capisce come funziona". Niente di scritto.', score: 1 },
+        { dot: '🟠', text: 'Qualche documento sparso, ma la formazione è principalmente a voce.', score: 2 },
+        { dot: '🟡', text: 'Abbiamo materiali per alcuni ruoli, ma non è un percorso completo e uniforme.', score: 3 },
+        { dot: '🟢', text: 'Percorso strutturato: procedure, checklist, materiali di riferimento, verifica finale.', score: 5 },
+      ]
+    },
+    {
+      id: 'B4',
+      text: 'La qualità del lavoro nella tua azienda dipende da chi lo esegue o dagli standard aziendali?',
+      impact: 'Qualità persona-dipendente significa che perdi un pezzo di prodotto ogni volta che cambia un operatore. Clienti che si lamentano, rilavorazioni, margini erosi: tutto tracciabile a questo problema.',
+      answers: [
+        { dot: '🔴', text: 'Dipende molto dalla persona. Con alcuni è ottima, con altri lascia a desiderare.', score: 1 },
+        { dot: '🟠', text: 'Abbastanza variabile. I senior consegnano bene, i junior spesso no.', score: 2 },
+        { dot: '🟡', text: 'Abbastanza stabile, ma ci sono ancora troppe variazioni che non riesco a controllare.', score: 3 },
+        { dot: '🟢', text: 'Stabile e prevedibile. Sono le procedure a guidare il lavoro, non la singola persona.', score: 5 },
+      ]
+    },
+  ],
+  C: [
+    {
+      id: 'C1',
+      text: 'Se raddoppiassi i volumi nei prossimi 12 mesi, cosa succederebbe alla tua operatività?',
+      impact: 'Crescere senza struttura non è crescita: è caos pagato. Raddoppiare i volumi senza processi scalabili significa raddoppiare errori, ritardi e ore di straordinario — erodendo margine invece di crearlo.',
+      answers: [
+        { dot: '🔴', text: 'Collasseremmo. Non abbiamo la struttura per gestire una crescita così rapida.', score: 1 },
+        { dot: '🟠', text: 'Avremmo seri problemi di qualità, tempi e gestione delle persone.', score: 2 },
+        { dot: '🟡', text: 'Ce la faremmo, ma con molto stress e qualche perdita di qualità o ritardi.', score: 3 },
+        { dot: '🟢', text: 'Reggeremmo bene. I processi sono progettati per scalare senza degradare.', score: 5 },
+      ]
+    },
+    {
+      id: 'C2',
+      text: 'Hai una visione chiara e condivisa di come funziona l\'azienda dall\'ordine alla consegna?',
+      impact: 'Senza una mappa end-to-end condivisa, ogni reparto ottimizza il proprio pezzo a discapito del sistema. Colli di bottiglia invisibili, duplicazioni e ritardi diventano strutturali e difficili da eliminare.',
+      answers: [
+        { dot: '🔴', text: 'No. Ogni reparto fa il suo pezzo, ma nessuno vede il quadro completo.', score: 1 },
+        { dot: '🟠', text: 'In parte. Conosco i flussi principali, ma ci sono zone d\'ombra che mi preoccupano.', score: 2 },
+        { dot: '🟡', text: 'Sì, ma è nella mia testa. Non è mappata formalmente né condivisa con il team.', score: 3 },
+        { dot: '🟢', text: 'Sì. Abbiamo una mappa end-to-end dei processi, aggiornata e condivisa con tutti i responsabili.', score: 5 },
+      ]
+    },
+    {
+      id: 'C3',
+      text: 'Quando assumi una nuova persona, quanto impatta sulle performance dei senior già in azienda?',
+      impact: 'Ogni nuovo assunto che "ruba" 2 ore al giorno a un senior per 4 mesi significa 160–180 ore di produttività persa. Moltiplicato per 2-3 assunzioni l\'anno, l\'impatto sul margine è significativo.',
+      answers: [
+        { dot: '🔴', text: 'Molto. I senior vengono assorbiti dall\'affiancamento e la loro produttività crolla.', score: 1 },
+        { dot: '🟠', text: 'Abbastanza. Ci sono settimane in cui i senior producono poco per seguire i nuovi.', score: 2 },
+        { dot: '🟡', text: 'Un po\'. L\'impatto c\'è ma è limitato nel tempo grazie ad alcuni materiali.', score: 3 },
+        { dot: '🟢', text: 'Minimo. Il percorso di onboarding è autonomo: i senior vengono coinvolti pochissimo.', score: 5 },
+      ]
+    },
+    {
+      id: 'C4',
+      text: 'Le tue procedure e istruzioni operative sono accessibili a tutti, in un unico posto, sempre aggiornate?',
+      impact: 'Procedure su file Word sparsi nelle email non esistono ai fini operativi. Se non le trovano in 60 secondi, i tuoi collaboratori chiedono a te — o fanno a modo loro.',
+      answers: [
+        { dot: '🔴', text: 'No. Ci sono file sparsi su cartelle e email. Nessuno li trova né li usa.', score: 1 },
+        { dot: '🟠', text: 'Su una cartella condivisa, ma disorganizzata. Qualcuno le usa, altri no.', score: 2 },
+        { dot: '🟡', text: 'Su un sistema digitale, ma non ottimizzato: trovare quello che serve richiede tempo.', score: 3 },
+        { dot: '🟢', text: 'Su una piattaforma centralizzata, accessibile da qualsiasi dispositivo, usata ogni giorno.', score: 5 },
+      ]
+    },
+  ],
+  D: [
+    {
+      id: 'D1',
+      text: 'Come vengono risolti i problemi operativi che si ripresentano ogni mese?',
+      impact: 'Problemi ricorrenti risolti ogni volta in modo diverso generano sprechi nascosti: tempo perso, decisioni incoerenti, clienti insoddisfatti. Un problema da 1 ora che si ripete 10 volte al mese vale 120 ore l\'anno.',
+      answers: [
+        { dot: '🔴', text: 'Si improvvisa ogni volta. Non abbiamo una risposta standard per niente.', score: 1 },
+        { dot: '🟠', text: 'Ci sono prassi informali, ma non sono scritte. Dipende da chi c\'è quel giorno.', score: 2 },
+        { dot: '🟡', text: 'Abbiamo procedure per i problemi più comuni, non per tutti.', score: 3 },
+        { dot: '🟢', text: 'Ogni problema ricorrente ha una procedura definita, aggiornata e accessibile a tutti.', score: 5 },
+      ]
+    },
+    {
+      id: 'D2',
+      text: 'Misuri tempi, errori o rilavorazioni nei tuoi processi produttivi o operativi?',
+      impact: 'Non puoi migliorare quello che non misuri. Le aziende senza KPI operativi vedono i problemi solo quando diventano crisi. A quel punto, il costo di intervento è già 5-10x superiore.',
+      answers: [
+        { dot: '🔴', text: 'No. Sappiamo che ci sono problemi, ma non li misuriamo in modo sistematico.', score: 1 },
+        { dot: '🟠', text: 'In modo informale. Qualche dato qua e là, ma non è un sistema strutturato.', score: 2 },
+        { dot: '🟡', text: 'Misuriamo alcune cose, ma non abbiamo un processo di revisione e miglioramento.', score: 3 },
+        { dot: '🟢', text: 'Sì. Abbiamo KPI operativi monitorati e revisioni periodiche dei processi.', score: 5 },
+      ]
+    },
+    {
+      id: 'D3',
+      text: 'Le procedure operative vengono aggiornate quando i processi cambiano?',
+      impact: 'Procedure non versionate creano uno scollamento tra come le cose "dovrebbero" essere fatte e come vengono fatte davvero. Il risultato: variabilità crescente e impossibilità di fare audit interni.',
+      answers: [
+        { dot: '🔴', text: 'Non abbiamo procedure scritte. Ogni persona fa le cose a modo suo.', score: 1 },
+        { dot: '🟠', text: 'Abbiamo qualcosa di scritto, ma è obsoleto e nessuno lo aggiorna.', score: 2 },
+        { dot: '🟡', text: 'Aggiorniamo quando ce ne ricordiamo, ma non c\'è una cadenza o un responsabile.', score: 3 },
+        { dot: '🟢', text: 'Sì. C\'è un responsabile, una cadenza definita e un sistema di versioning.', score: 5 },
+      ]
+    },
+    {
+      id: 'D4',
+      text: 'I tuoi collaboratori lavorano spesso in modalità emergenza — spegnendo incendi invece di eseguire un piano?',
+      impact: 'La modalità emergenza cronica è il sintomo più costoso di un\'azienda senza sistema. Ogni ora in emergenza vale 3x un\'ora pianificata, per via del contesto perso, degli errori e del burnout che genera.',
+      answers: [
+        { dot: '🔴', text: 'Sì, quasi ogni giorno. L\'emergenza è la norma, non l\'eccezione.', score: 1 },
+        { dot: '🟠', text: 'Abbastanza spesso. Riusciamo a pianificare, ma le emergenze ci sabotano regolarmente.', score: 2 },
+        { dot: '🟡', text: 'Ogni tanto. Le emergenze ci sono, ma riusciamo a gestirle senza troppo danno.', score: 3 },
+        { dot: '🟢', text: 'Raramente. Le emergenze sono l\'eccezione. Il team esegue piani definiti.', score: 5 },
+      ]
+    },
+  ],
+};
+
+const AREA_LABELS = { A: 'Libertà', B: 'Onboarding', C: 'Scalabilità', D: 'Processi' };
+
+const DIAG = {
+  A: {
+    low: "Sei ancora l'unico ingranaggio che non può fermarsi. Ogni tua assenza mette a rischio l'operatività. Il problema non sono i tuoi collaboratori: è l'assenza di un sistema che li renda autonomi.",
+    mid: "Hai iniziato a delegare, ma i colli di bottiglia decisionali sono ancora frequenti. Crescere in queste condizioni significa portarti più carico, non più libertà.",
+    high: "Buon livello di autonomia: l'azienda funziona anche senza la tua supervisione costante. Ora puoi concentrarti su dove crei davvero valore."
+  },
+  B: {
+    low: "Il sapere critico vive nelle teste. Ogni assunzione è un percorso ad ostacoli, ogni dimissione un danno economico. Il turnover ti costa molto più di quanto pensi.",
+    mid: "L'onboarding è parzialmente strutturato. Alcune figure si inseriscono bene, altre no. La variabilità è alta e il costo di ogni nuovo assunto rimane imprevedibile.",
+    high: "Onboarding efficiente: le nuove risorse diventano produttive in tempi prevedibili. Hai trasformato il know-how da vulnerabilità a vantaggio competitivo."
+  },
+  C: {
+    low: "La struttura attuale non regge una crescita significativa. Raddoppiare i volumi oggi significherebbe raddoppiare il caos — e probabilmente erodere margine invece di crearlo.",
+    mid: "Scalabilità parziale: alcuni processi reggono, altri collasserebbero sotto pressione. La crescita è possibile, ma richiede ancora troppa supervisione manuale.",
+    high: "L'azienda è strutturata per crescere. I processi sono progettati per reggere volumi maggiori senza degradare qualità, tempi o margini."
+  },
+  D: {
+    low: "L'operatività è reattiva: si spengono incendi invece di eseguire piani. I problemi ricorrenti non hanno risposta standard e le misurazioni sono assenti o informali.",
+    mid: "Controllo parziale. Hai qualche strumento di misura e alcune procedure, ma il sistema non è abbastanza robusto da girare senza supervisione continua.",
+    high: "Operatività sotto controllo: i processi sono documentati, misurati e migliorati in modo sistematico. Il team lavora su piani, non su emergenze."
+  }
+};
+
+// ── STATE ──
+const state = {
+  user: {},
+  answers: {},
+  currentStep: 0
+};
+
+// ── RENDER QUESTIONS ──
+function renderQuestions(areaKey, containerId) {
+  const qs = QUESTIONS[areaKey];
+  const container = document.getElementById(containerId);
+  container.innerHTML = qs.map((q, qi) => `
+    <div class="question-block">
+      <div class="question-number">${q.id}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="answers">
+        ${q.answers.map((a, ai) => `
+          <div class="answer-card" id="card-${q.id}-${ai}" onclick="selectAnswer('${q.id}', ${ai}, ${a.score})">
+            <div class="answer-radio" id="radio-${q.id}-${ai}"></div>
+            <div class="answer-dot">${a.dot}</div>
+            <div class="answer-text">${a.text}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectAnswer(qId, answerIndex, score) {
+  const area = qId[0];
+  const stepIndex = { A: 1, B: 2, C: 3, D: 4 }[area];
+  const qs = QUESTIONS[area];
+  const q = qs.find(x => x.id === qId);
+
+  // Deselect previous
+  q.answers.forEach((_, i) => {
+    const c = document.getElementById(`card-${qId}-${i}`);
+    if (c) c.classList.remove('selected');
+  });
+
+  // Select new
+  const card = document.getElementById(`card-${qId}-${answerIndex}`);
+  if (card) card.classList.add('selected');
+
+  state.answers[qId] = score;
+
+  // Check if all questions in section answered
+  const areaQs = QUESTIONS[area].map(x => x.id);
+  const allAnswered = areaQs.every(id => state.answers[id] !== undefined);
+  const nextBtn = document.getElementById(`next-${stepIndex}`);
+  if (nextBtn) nextBtn.disabled = !allAnswered;
+
+  // Update progress bar
+  const answered = areaQs.filter(id => state.answers[id] !== undefined).length;
+  const pct = Math.round((answered / areaQs.length) * 100);
+  const pf = document.getElementById(`pf-${stepIndex}`);
+  const pctEl = document.getElementById(`pct-${stepIndex}`);
+  if (pf) pf.style.width = pct + '%';
+  if (pctEl) pctEl.textContent = pct + '%';
+}
+
+// ── NAVIGATION ──
+function goStep(n) {
+  const current = document.querySelector('.step.active');
+  if (current) {
+    current.classList.add('leaving');
+    setTimeout(() => {
+      current.classList.remove('active', 'leaving');
+      showStep(n);
+    }, 300);
+  } else {
+    showStep(n);
+  }
+}
+
+function showStep(n) {
+  state.currentStep = n;
+  const ids = ['step-splash', 'step-1', 'step-2', 'step-3', 'step-4', 'step-report'];
+  const el = document.getElementById(ids[n]);
+  if (el) {
+    el.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+}
+
+function startDiagnosis() {
+  const nome = document.getElementById('f-nome').value.trim();
+  const azienda = document.getElementById('f-azienda').value.trim();
+  const ruolo = document.getElementById('f-ruolo').value.trim();
+  const fatturato = document.getElementById('f-fatturato').value;
+  if (!nome || !azienda || !ruolo || !fatturato) {
+    alert('Compila tutti i campi per continuare.');
+    return;
+  }
+  state.user = { nome, azienda, ruolo, fatturato };
+
+  // Render all question sections
+  renderQuestions('A', 'questions-1');
+  renderQuestions('B', 'questions-2');
+  renderQuestions('C', 'questions-3');
+  renderQuestions('D', 'questions-4');
+
+  goStep(1);
+}
+
+// ── REPORT ──
+function generateReport() {
+  const areas = ['A', 'B', 'C', 'D'];
+  const scores = {};
+  areas.forEach(a => {
+    scores[a] = QUESTIONS[a].reduce((sum, q) => sum + (state.answers[q.id] || 0), 0);
+  });
+  const total = Object.values(scores).reduce((s, v) => s + v, 0);
+
+  // Risk level — max score is 80 (4 aree x 4 domande x 5 punti max)
+  // Range: 0–30 = Founder-Dipendente, 31–50 = In Transizione, 51–80 = Autonoma
+  let riskLabel, riskColor, riskDesc;
+  if (total <= 30) {
+    riskLabel = 'Azienda Founder-Dipendente';
+    riskColor = '#E11D48';
+    riskDesc = 'Sei il collo di bottiglia. L\'azienda non scala e non sopravvive senza di te. Ogni tua assenza è un rischio operativo reale.';
+  } else if (total <= 50) {
+    riskLabel = 'Azienda in Transizione';
+    riskColor = '#F59E0B';
+    riskDesc = 'Hai iniziato a delegare, ma il sistema non regge ancora la crescita. Alcune aree sono strutturate, altre no.';
+  } else {
+    riskLabel = 'Azienda Autonoma';
+    riskColor = '#10B981';
+    riskDesc = 'Hai costruito un sistema. L\'azienda funziona anche senza di te. Ora puoi scalare senza caos.';
+  }
+
+  // Top 3 lowest scores
+  const allQs = [...QUESTIONS.A, ...QUESTIONS.B, ...QUESTIONS.C, ...QUESTIONS.D];
+  const sorted = allQs.slice().sort((a, b) => (state.answers[a.id] || 0) - (state.answers[b.id] || 0));
+  const top3 = sorted.slice(0, 3);
+
+  const today = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  // Gauge params
+  const gauge = buildGauge(total);
+  const radar = buildRadar(scores);
+  const areaCards = buildAreaCards(scores);
+  const risksHtml = buildRisks(top3);
+
+  document.getElementById('report-content').innerHTML = `
+    <div class="report-header">
+      <div class="report-title">INDICE DI AUTONOMIA OPERATIVA</div>
+      <div class="report-name">${escHtml(state.user.nome)} • ${escHtml(state.user.azienda)}</div>
+      <div class="report-date">${escHtml(state.user.ruolo)} — Fatturato: ${escHtml(state.user.fatturato)} — Generato il ${today}</div>
+      <div class="risk-badge" style="background:${riskColor}22;color:${riskColor};border:1.5px solid ${riskColor}44;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${riskColor};display:inline-block;"></span>
+        ${riskLabel}
+      </div>
+    </div>
+
+    <div class="score-overview">
+      <div class="score-label">Indice di Autonomia Operativa</div>
+      ${gauge}
+      <div class="score-big">${total}<span class="score-max">/80</span></div>
+      <div class="score-fascia" style="color:${riskColor}">${riskLabel}</div>
+      <div class="score-desc">${riskDesc}</div>
+    </div>
+
+    <div class="radar-card">
+      <div class="card-section-title">Mappa delle 3 Aree Critiche</div>
+      ${radar}
+    </div>
+
+    <div class="card-section-title" style="margin-bottom:12px;padding:0 4px;">Analisi per Area</div>
+    <div class="area-cards">${areaCards}</div>
+
+    <div class="risks-card">
+      <div class="card-section-title">I 3 Colli di Bottiglia Prioritari</div>
+      ${risksHtml}
+    </div>
+
+    <div class="cta-box">
+      <h2>Prenota la tua Diagnosi Operativa gratuita</h2>
+      <p>In 45 minuti identifichiamo i 3 colli di bottiglia che ti stanno costando più tempo e margine — e definiamo le priorità di intervento.</p>
+      <a class="btn-gold" href="#">Prenota la Diagnosi Operativa →</a>
+      <div class="cta-sub">MODIO — Costruiamo sistemi operativi per PMI che vogliono crescere senza caos</div>
+    </div>
+
+    <div class="print-row">
+      <button class="btn-ghost" onclick="window.print()">🖨 Stampa / Salva PDF</button>
+      <button class="btn-ghost" onclick="goStep(0)">← Nuova diagnosi</button>
+    </div>
+
+    <div class="footer">Documento riservato • MODIO © 2026</div>
+  `;
+
+  goStep(5);
+
+  // Animate gauge after render
+  setTimeout(() => {
+    const circle = document.getElementById('gauge-circle');
+    if (circle) {
+      const pct = total / 80;
+      const circ = 2 * Math.PI * 54;
+      circle.style.strokeDashoffset = circ * (1 - pct);
+    }
+    // Animate area bars
+    document.querySelectorAll('.area-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w;
+    });
+  }, 100);
+}
+
+function buildGauge(total) {
+  const pct = total / 80;
+  const circ = 2 * Math.PI * 54;
+  let color = total <= 30 ? '#E11D48' : total <= 50 ? '#F59E0B' : '#10B981';
+  return `
+    <svg class="score-gauge" width="140" height="140" viewBox="0 0 140 140">
+      <circle cx="70" cy="70" r="54" fill="none" stroke="#E2E8F0" stroke-width="10"/>
+      <circle id="gauge-circle" cx="70" cy="70" r="54" fill="none" stroke="${color}" stroke-width="10"
+        stroke-linecap="round"
+        stroke-dasharray="${circ}"
+        stroke-dashoffset="${circ}"
+        transform="rotate(-90 70 70)"
+        style="transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)"/>
+    </svg>
+  `;
+}
+
+function buildRadar(scores) {
+  const cx = 140, cy = 140, r = 100;
+  const areas = ['A', 'B', 'C', 'D'];
+  const labels = ['Libertà', 'Onboarding', 'Scalabilità', 'Processi'];
+  const angles = [-Math.PI/2, 0, Math.PI/2, Math.PI];
+
+  // Grid circles
+  let gridSvg = '';
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    gridSvg += `<circle cx="${cx}" cy="${cy}" r="${r*f}" fill="none" stroke="#E2E8F0" stroke-width="1"/>`;
+  });
+
+  // Axes
+  let axesSvg = '';
+  angles.forEach((a, i) => {
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
+    axesSvg += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+  });
+
+  // Data polygon
+  const points = areas.map((ar, i) => {
+    const val = scores[ar] / 20;
+    const x = cx + r * val * Math.cos(angles[i]);
+    const y = cy + r * val * Math.sin(angles[i]);
+    return `${x},${y}`;
+  }).join(' ');
+
+  // Labels
+  let labelsSvg = '';
+  labels.forEach((lbl, i) => {
+    const lx = cx + (r + 22) * Math.cos(angles[i]);
+    const ly = cy + (r + 22) * Math.sin(angles[i]);
+    const anchor = i === 0 || i === 2 ? 'middle' : i === 1 ? 'start' : 'end';
+    labelsSvg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle" 
+      font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="#64748B">${lbl}</text>`;
+    // Score dots
+    const vx = cx + (r * scores[areas[i]]/20 * 0.92) * Math.cos(angles[i]);
+    const vy = cy + (r * scores[areas[i]]/20 * 0.92) * Math.sin(angles[i]);
+    labelsSvg += `<circle cx="${vx}" cy="${vy}" r="5" fill="#C9A227"/>`;
+  });
+
+  return `
+    <svg viewBox="0 0 280 280" width="280" height="280" style="overflow:visible;display:block;margin:0 auto;">
+      ${gridSvg}
+      ${axesSvg}
+      <polygon points="${points}" fill="rgba(11,27,58,0.12)" stroke="#0B1B3A" stroke-width="2"/>
+      ${labelsSvg}
+    </svg>
+  `;
+}
+
+function buildAreaCards(scores) {
+  return ['A','B','C','D'].map(ar => {
+    const s = scores[ar];
+    const max = 20;
+    const pct = Math.round(s / max * 100);
+    // Adjusted thresholds for new score ranges
+    const color = s <= 8 ? '#E11D48' : s <= 14 ? '#F59E0B' : '#10B981';
+    const diag = s <= 8 ? DIAG[ar].low : s <= 14 ? DIAG[ar].mid : DIAG[ar].high;
+    const warning = s <= 8 ? `<div class="area-warning">⚠ Attenzione critica</div>` : '';
+    return `
+      <div class="area-card">
+        <div class="area-card-header">
+          <div class="area-name">${AREA_LABELS[ar]}</div>
+          <div class="area-score">${s}<span>/${max}</span></div>
+        </div>
+        <div class="area-bar">
+          <div class="area-bar-fill" style="width:0%;background:${color}" data-w="${pct}%"></div>
+        </div>
+        ${warning}
+        <div class="area-text">${diag}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildRisks(top3) {
+  return top3.map((q, i) => {
+    const sc = state.answers[q.id] || 0;
+    return `
+      <div class="risk-item">
+        <div class="risk-rank">${i+1}</div>
+        <div class="risk-content">
+          <div class="risk-q">${q.id} — ${q.text}</div>
+          <div class="risk-impact">${q.impact}</div>
+        </div>
+        <div class="risk-score-tag">Score: ${sc}/5</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escHtml(str) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(str || ''));
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
